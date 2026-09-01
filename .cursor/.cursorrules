@@ -1,20 +1,57 @@
-# Global Project Rules
+# Global Project Rules — Admin Dashboard
+
+This repo is a **Next.js 16 admin dashboard** (App Router, RSC) with `next-intl`
+AR/EN + RTL, TanStack Query v5, `react-hook-form` + `zod`, `recharts`, `sonner`,
+and a local shadcn-style UI kit in `components/ui/` (built on `radix-ui` +
+`@base-ui/react`). Default locale is **`ar`** and the shell renders RTL.
+**Package manager: npm only.**
+
+> ⚠️ Next.js 16 has breaking changes vs. older training data. Read the relevant
+> guide in `node_modules/next/dist/docs/` before writing framework code, and
+> heed deprecation notices. Apply current best practices, not remembered ones.
 
 Refer to the specialized rules in `.cursor/` for every task:
-- @architecture.md  : Folder structure, kebab-case naming, regular functions.
-- @server-first.md  : RSC defaults and the Hydration pattern.
-- @react-query.md   : Query Key factories, prefetching, and custom hooks.
-- @i18n.md          : Translation keys and RTL/Arabic styling.
+- @architecture.md   : Feature folders, kebab-case naming, regular functions.
+- @testing.md        : TDD — failing test first; Vitest + Testing Library + MSW.
+- @server-first.md   : RSC for rendering, client-first data, opt-in hydration.
+- @react-query.md    : Query Key factories, list/pagination hooks, invalidation.
+- @api-client.md     : The one shared HTTP client; thin `services/` on top.
+- @env.md            : Validated env access via `lib/env.ts` — never raw `process.env`.
+- @constants.md      : Constants files + the `APP_SLUG` project prefix.
+- @dashboard.md      : Dashboard pages — stat cards, tables, filters, charts, states.
+- @components.md     : UI hierarchy, shadcn kit, charts, tables.
+- @skeletons.md      : Pixel-perfect skeleton + `loading.tsx` for every page.
+- @styling.md        : Tailwind — NO arbitrary values, NO hardcoded colors/sizes.
+- @rtl.md            : RTL/LTR + mobile-first; logical utilities, flipping icons.
+- @forms.md          : react-hook-form + zod, Field primitives, server errors.
+- @auth.md           : Route groups, `proxy.ts` gate, tokens, error boundaries.
+- @performance.md    : Code splitting (charts!), query efficiency, render discipline.
+- @i18n.md           : No URL locale, no conditional text, number/date/currency.
 
-## The Workflow:
-1. Fetch data in Server Components via QueryClient.
-2. Hydrate the cache.
-3. Consume data in Client Components via custom hooks in `hooks/`.
-4. No hardcoded strings; use translation files for AR and EN.
+## The Workflow
+0. TDD: write the failing test for the next behavior before the implementation (@testing.md).
+1. Read + `zod`-parse `searchParams` (filters, page, sort) in the Server page.
+2. Fetch data in Client Components via custom hooks in the feature's `hooks/`,
+   keyed through a **query-key factory** that includes the filter params. Requests
+   hit the backend directly from the browser (visible in the Network tab).
+3. **Opt-in only:** if a route's first paint clearly benefits, prefetch just the
+   above-the-fold queries on the server and wrap them in `<HydrationBoundary>`.
+   Interaction-driven queries stay client-side. No prop drilling of fetched data.
+4. Prefer client `useMutation` → API over Server Actions for dashboard writes.
+5. Every page ships a **pixel-perfect skeleton** (`loading.tsx` + reused for
+   `isLoading`) and every list view adds explicit **empty and error** states (@skeletons.md).
+6. No hardcoded strings and **no conditional localization** (`locale === 'ar' ? …`);
+   add every word to `messages/en.json` AND `messages/ar.json` as you write it (@i18n.md).
+7. Never rewrite a `components/ui/*` primitive from scratch — compose it.
+8. No arbitrary Tailwind values or hex colors (`bg-[#fff]`, `p-[15px]`); use
+   tokens/scale, or add a CSS var to `globals.css` (@styling.md).
+9. No raw `process.env` (@env.md) and no magic literals (@constants.md).
+10. Logical Tailwind utilities only — `ps/pe`, `ms/me`, `start/end`, never
+    `pl/pr`, `ml/mr`, `left/right`. Mobile-first. Works in `ar` + `en` (@rtl.md).
 
-
-# MCP Tool Usage
-- Always prefer the `fetch` or `curl` MCP tools over guessing API structures.
-- Use the `shadcn-ui` MCP to install components rather than writing them from scratch.
-- When working on UI, check the `figma` MCP for design tokens if a URL is provided.
-- Use `next-intl` MCP to ensure all new text has a corresponding Arabic translation key.
+## MCP Tool Usage
+- Prefer the `fetch` / `curl` MCP tools over guessing API/response shapes
+  (see the "Check-Before-Type" rule in @architecture.md).
+- Use the `shadcn` MCP / CLI to add missing UI primitives instead of hand-writing them.
+- When a Figma URL is provided, pull design tokens/layout via the `figma` MCP.
+- Use the `next-intl` MCP to confirm every new string has an Arabic key.

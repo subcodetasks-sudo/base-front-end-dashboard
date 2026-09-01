@@ -1,31 +1,46 @@
 # Feature-Based Architecture & TS Standards
 
 ## 1. Directory Structure
-- **Root:** `src/features/[feature-name]/`
-- **Mandatory Sub-folders:** - `components/`: UI units.
-  - `hooks/`: Feature-specific logic.
-  - `services/`: Data fetching and business logic.
- 
+- **Routes:** `app/[locale]/` with route groups — `(auth)` and `(dashboard)`.
+  New dashboard screens go under `app/[locale]/(dashboard)/` so they inherit
+  `DashboardShell`. Route files stay thin (read `searchParams`, prefetch, hydrate).
+- **Features:** `features/[feature-name]/` with:
+  - `components/` — UI units for this feature.
+  - `hooks/` — feature-specific logic (React Query hooks, filter hooks).
+  - `services/` (or `queries/`) — data fetching / business logic.
+  - `query-keys.ts` — the key factory (see @react-query.md §2).
+  - `types/` — feature types/interfaces.
+- **Shared:** `components/ui/` (primitive kit), `hooks/` (cross-feature, e.g.
+  `use-mobile`), `lib/` (`utils.ts`), `i18n/`, `messages/`.
+
 ## 2. Naming Conventions
-- **Files:** Use `kebab-case.tsx` or `kebab-case.ts`.
-- **Components:** Use **PascalCase** for the function name.
-- **Match:** The filename must be the kebab-case version of the component name (e.g., `user-profile.tsx` for `UserProfile`).
+- **Files:** `kebab-case.tsx` / `kebab-case.ts` — including component files.
+  (Some legacy files are PascalCase; new files are kebab-case.)
+- **Components:** PascalCase function name; filename is its kebab-case form
+  (`stat-card.tsx` → `StatCard`).
+- **Hooks:** `use-<thing>.ts` exporting `useThing`.
 
 ## 3. Strict Coding Syntax
-- **Language:** TypeScript ONLY. No `.js` allowed. No `any` type allowed.
-- **Function Syntax:** Use **regular functions** (`function Name() {}`). Never use arrow functions for components or top-level service functions.
-- **One Component Per File:** Each file must export exactly one component. Helper components must be moved to their own files.
-- **Exports:** You MUST use an inline default export for the primary component (e.g., export default function ComponentName() { ... }). Do not export at the bottom of the file.
+- **TypeScript only.** No `.js`. No `any` (use `unknown` + narrowing, or a real type).
+- **Regular functions** for components and top-level service functions —
+  `function Name() {}`, never `const Name = () => {}`.
+- **One component per file.** Helper components move to their own file.
+- **Inline default export** for the primary component:
+  `export default function ComponentName() { … }` — not a bottom-of-file export.
+- Named exports are fine for hooks, `queryOptions`, key factories, types, utils.
 
+## 4. Verified Service Creation (the "Check-Before-Type" Rule)
+Before writing any interface for a new service:
+1. **Identify the endpoint** (exact backend route).
+2. **Fetch real data** with the `curl` / `fetch` MCP tool against the real or
+   mock server.
+3. **Validate** the response: nullable fields (`string` vs `string | null`),
+   nested objects vs flat IDs, date formats (ISO vs timestamp), and the
+   list envelope shape (`{ rows, total }` vs bare array vs `{ data, meta }`).
+4. **Then** generate the `interface` from what you actually saw.
 
-## 4. Verified Service Creation (The "Check-Before-Type" Rule)
-- **Mandate:** Before defining any TypeScript interfaces for a new service, you MUST perform a "Schema Discovery" step.
-- **The Protocol:**
-  1. **Identify the Endpoint:** Determine the exact Backend route (e.g., `/api/properties/{id}`).
-  2. **Fetch Real Data:** Use the internal `curl` or `fetch` tool to request a sample response from the actual endpoint (or mock server).
-  3. **Validate:** Compare the actual JSON response against your assumptions. Check for:
-     - Nullable fields (Is it `string` or `string | null`?).
-     - Nested objects vs. flat IDs.
-     - Date formats (ISO string vs. timestamp).
-  4. **Type Generation:** Only AFTER seeing the real response, generate the TypeScript `interface`. 
- 
+## 5. Data Flow (see @server-first.md)
+Default: server page parses `searchParams` → client feature component → feature
+hook (builds key via factory) → `fetch` to the backend from the browser → cache.
+Optional above-the-fold optimization: the server page also `prefetchQuery`s the
+first query with the same key and wraps it in `<HydrationBoundary>`.
