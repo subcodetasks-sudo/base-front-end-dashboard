@@ -10,6 +10,11 @@
 !.yarn/releases
 !.yarn/versions
 
+# this project uses npm only — no pnpm/yarn/bun lockfiles
+pnpm-lock.yaml
+yarn.lock
+bun.lockb
+
 # testing
 /coverage
 
